@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.env
+node_modules/
+frontend/dist/
+evals/results/
+*.log
+.idea/
+*.tsbuildinfo

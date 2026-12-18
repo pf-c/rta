@@ -1,0 +1,142 @@
+[
+  {
+    "id": "CASE-01",
+    "alert_text": "P1 CRITICAL: orders-postgres-primary CPU > 94% for 8m; pg_stat_activity shows 45 active sequential scan queries on orders.",
+    "service_hint": "orders-db-proxy",
+    "expected_service": "orders-db-proxy",
+    "expected_runbook_ids": ["RB-001"]
+  },
+  {
+    "id": "CASE-02",
+    "alert_text": "P1: checkout-api raising QueuePool limit of size 40 overflow 10 reached; PgBouncer cl_waiting=82 on orders-db-proxy.",
+    "service_hint": "orders-db-proxy",
+    "expected_service": "orders-db-proxy",
+    "expected_runbook_ids": ["RB-002"]
+  },
+  {
+    "id": "CASE-03",
+    "alert_text": "P1: HTTP 502 Bad Gateway rate jumped to 6.4% on api-gateway route /v1/checkout/* with Envoy UC upstream_reset_before_response_started.",
+    "service_hint": "api-gateway",
+    "expected_service": "api-gateway",
+    "expected_runbook_ids": ["RB-003"]
+  },
+  {
+    "id": "CASE-04",
+    "alert_text": "P1: Surge of HTTP 401 InvalidSignatureError: key id (kid) 2026-11-01 not found in JWKS across auth-service.",
+    "service_hint": "auth-service",
+    "expected_service": "auth-service",
+    "expected_runbook_ids": ["RB-004"]
+  },
+  {
+    "id": "CASE-05",
+    "alert_text": "P1: session-cache Redis used_memory hit 16GB maxmemory; evicted_keys/sec > 400 and OOM command not allowed errors.",
+    "service_hint": "session-cache",
+    "expected_service": "session-cache",
+    "expected_runbook_ids": ["RB-005"]
+  },
+  {
+    "id": "CASE-06",
+    "alert_text": "P2: KubePodOOMKilled exit code 137 on search-indexer-7d98b6f4c-x2k9p; pod RSS memory exceeded 2Gi limit.",
+    "service_hint": "search-indexer",
+    "expected_service": "search-indexer",
+    "expected_runbook_ids": ["RB-006"]
+  },
+  {
+    "id": "CASE-07",
+    "alert_text": "P2: Kafka consumer group analytics-ingest-cg lag > 143,000 messages; logs show CommitFailedException group has already rebalanced.",
+    "service_hint": "analytics-ingest",
+    "expected_service": "analytics-ingest",
+    "expected_runbook_ids": ["RB-007"]
+  },
+  {
+    "id": "CASE-08",
+    "alert_text": "P1: Synthetic edge monitors failing with x509: certificate has expired on api-gateway ingress; cert-manager ACME order stuck.",
+    "service_hint": "api-gateway",
+    "expected_service": "api-gateway",
+    "expected_runbook_ids": ["RB-008"]
+  },
+  {
+    "id": "CASE-09",
+    "alert_text": "P2: webhook-relay failing outbound deliveries with socket.gaierror Temporary failure in name resolution and CoreDNS UDP port 53 i/o timeout.",
+    "service_hint": "webhook-relay",
+    "expected_service": "webhook-relay",
+    "expected_runbook_ids": ["RB-009"]
+  },
+  {
+    "id": "CASE-10",
+    "alert_text": "P1: Primary DB disk_used_percent > 88% due to pg_wal retention behind inactive replication slot stale_cdc_slot on orders-db-proxy.",
+    "service_hint": "orders-db-proxy",
+    "expected_service": "orders-db-proxy",
+    "expected_runbook_ids": ["RB-010"]
+  },
+  {
+    "id": "CASE-11",
+    "alert_text": "P1: False-positive HTTP 429 Too Many Requests surge across api-gateway; xff_num_trusted_hops misconfiguration hashing CDN proxy IP.",
+    "service_hint": "api-gateway",
+    "expected_service": "api-gateway",
+    "expected_runbook_ids": ["RB-011"]
+  },
+  {
+    "id": "CASE-12",
+    "alert_text": "P2: PostgreSQL read replica replay_lag > 45s causing stale reads and canceling statement due to conflict with recovery on search-indexer.",
+    "service_hint": "orders-db-proxy",
+    "expected_service": "orders-db-proxy",
+    "expected_runbook_ids": ["RB-012"]
+  },
+  {
+    "id": "CASE-13",
+    "alert_text": "P1: KubePodCrashLooping CrashLoopBackOff exit code 1 on notification-dispatcher immediately after v1.4.9 release missing SMTP_RELAY_HOST.",
+    "service_hint": "notification-dispatcher",
+    "expected_service": "notification-dispatcher",
+    "expected_runbook_ids": ["RB-013"]
+  },
+  {
+    "id": "CASE-14",
+    "alert_text": "P1: checkout-api throwing CircuitBreakerOpenError upstream payment-processor exceeded 50% error threshold with HTTP 503.",
+    "service_hint": "checkout-api",
+    "expected_service": "checkout-api",
+    "expected_runbook_ids": ["RB-014"]
+  },
+  {
+    "id": "CASE-15",
+    "alert_text": "P1: Transactions on checkout-api hanging on Lock:relation ACCESS EXCLUSIVE behind ALTER TABLE orders migration; DeadlockDetected alerts firing.",
+    "service_hint": "orders-db-proxy",
+    "expected_service": "orders-db-proxy",
+    "expected_runbook_ids": ["RB-015"]
+  },
+  {
+    "id": "CASE-16",
+    "alert_text": "P2: webhook-relay pending queue depth > 120,000 jobs; slow tenant endpoints holding 30s HTTP workers and starving healthy deliveries.",
+    "service_hint": "webhook-relay",
+    "expected_service": "webhook-relay",
+    "expected_runbook_ids": ["RB-016"]
+  },
+  {
+    "id": "CASE-17",
+    "alert_text": "P1: CDN edge POPs returning HTTP 504 Gateway Timeout on /v1/search while origin api-gateway upstream duration exceeds 30s.",
+    "service_hint": "api-gateway",
+    "expected_service": "api-gateway",
+    "expected_runbook_ids": ["RB-017"]
+  },
+  {
+    "id": "CASE-18",
+    "alert_text": "P1: billing-worker pods failing after vault-sync-job secret rotation with FATAL: password authentication failed for user app_rw.",
+    "service_hint": "billing-worker",
+    "expected_service": "billing-worker",
+    "expected_runbook_ids": ["RB-018"]
+  },
+  {
+    "id": "CASE-19",
+    "alert_text": "2026-12-18T11:05:10Z trace=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee PostgreSQL Primary CPU > 94% runaway queries on orders-db-proxy",
+    "service_hint": "orders-db-proxy",
+    "expected_service": "orders-db-proxy",
+    "expected_runbook_ids": ["RB-001"]
+  },
+  {
+    "id": "CASE-20",
+    "alert_text": "2026-12-18T11:09:22Z trace=11111111-2222-3333-4444-555555555555 HTTP 502 Bad Gateway spike on api-gateway /v1/checkout/*",
+    "service_hint": "api-gateway",
+    "expected_service": "api-gateway",
+    "expected_runbook_ids": ["RB-003"]
+  }
+]

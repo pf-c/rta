@@ -1,0 +1,11 @@
+.venv/
+.git/
+.idea/
+.pytest_cache/
+.ruff_cache/
+frontend/node_modules/
+frontend/dist/
+evals/results/
+__pycache__/
+*.pyc
+*.egg-info/

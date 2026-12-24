@@ -9,7 +9,7 @@ An FDE-style SRE operations copilot that ingests raw production alerts (e.g., hi
 ```mermaid
 flowchart LR
     UI["Vite + React + TypeScript Console\n(Nginx :5173 / Vercel)"] -- "POST /triage (SSE)\nPOST /triage/{run_id}/decision" --> API["FastAPI Async API\n(Docker / Cloud Run :8000)"]
-    API --> LG["LangGraph HITL Agent\n(Gemini 2.5 Flash or Mock Fallback)"]
+    API --> LG["LangGraph HITL Agent\n(Gemini Helium or Mock Fallback)"]
     LG -- "1. query_service_state\n(Read-Only SQL)" --> PG[("PostgreSQL 16 + pgvector\nservices, deployments, alerts,\ntriage_runs, runbook_chunks")]
     LG -- "2. search_runbooks\n(Hybrid Vector + FTS RRF)" --> PG
     LG -- "3. propose_remediation\n+ interrupt()" --> API
@@ -31,7 +31,7 @@ flowchart LR
 | Layer | Technology |
 |---|---|
 | **Agent & Orchestration** | LangGraph (`StateGraph`, `interrupt()`, `AsyncPostgresSaver`), LangChain Core |
-| **LLM & Embeddings** | Google Gemini (`gemini-2.5-flash` + `gemini-embedding-001` at `768d`) with deterministic offline `mock` fallback (`LLM_MODE=auto\|gemini\|mock`) |
+| **LLM & Embeddings** | Google Gemini (`gemini-helium` + `gemini-embedding-001` at `768d`) with deterministic offline `mock` fallback (`LLM_MODE=auto\|gemini\|mock`) |
 | **Database & Vector Search** | PostgreSQL 16 + `pgvector` (`HNSW` cosine index + `GIN` `tsvector` full-text index), `psycopg3` + `psycopg_pool` |
 | **Caching** | Redis 7 (`redis.asyncio`, Upstash `rediss://` compatible) |
 | **Backend API** | FastAPI, Uvicorn, `sse-starlette`, Pydantic v2 / `pydantic-settings` |
@@ -96,7 +96,7 @@ RTA/
    cp .env.example .env
    ```
    - Leave `GEMINI_API_KEY` empty to run in deterministic `mock` mode (all SQL queries, hybrid pgvector+FTS RAG, Redis caching, SSE streaming, and LangGraph HITL checkpoints still run against real PostgreSQL and Redis).
-   - Set `GEMINI_API_KEY` (and optionally `LANGSMITH_API_KEY` + `LANGCHAIN_TRACING_V2=true`) to use live `gemini-2.5-flash` + `gemini-embedding-001` with LangSmith tracing.
+   - Set `GEMINI_API_KEY` (and optionally `LANGSMITH_API_KEY` + `LANGCHAIN_TRACING_V2=true`) to use live `gemini-helium` + `gemini-embedding-001` with LangSmith tracing.
 
 2. **Start the full stack**:
    ```bash
@@ -120,7 +120,7 @@ On startup, the backend automatically initializes `pgvector`, creates the schema
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis URL (`rediss://` supported for Upstash) |
 | `LLM_MODE` | `auto` | `auto` (Gemini when key is set, else `mock`), `gemini`, or `mock` |
 | `GEMINI_API_KEY` | `""` | Google Gemini API key |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Chat model used by LangGraph agent |
+| `GEMINI_MODEL` | `gemini-helium` | Chat model used by LangGraph agent |
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Embedding model (`output_dimensionality=768`) |
 | `EMBEDDING_DIM` | `768` | Vector dimension matching `runbook_chunks.embedding` |
 | `LANGCHAIN_TRACING_V2` | `false` | Set `true` (or provide `LANGSMITH_API_KEY`) to log traces |

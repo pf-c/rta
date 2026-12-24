@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     llm_mode: Literal["auto", "gemini", "mock"] = "auto"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-helium"
     gemini_embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 768
 

@@ -234,7 +234,8 @@ def build_triage_graph(
         llm = ChatGoogleGenerativeAI(
             model=settings.gemini_model,
             api_key=settings.gemini_api_key,
-            temperature=0.1,
+            # Gemini Helium ignores/deprecates custom sampling params; None avoids the 0.7 default
+            temperature=None,
         )
         llm_with_tools = llm.bind_tools(tools)
 

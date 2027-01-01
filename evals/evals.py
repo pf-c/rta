@@ -119,12 +119,29 @@ async def evaluate_suite(
             use_cache=use_cache,
         )
         graph = build_triage_graph(settings=settings, ctx=ctx, checkpointer=checkpointer)
-        state = await run_triage_until_interrupt(
-            graph,
-            run_id=str(uuid.uuid4()),
-            alert_text=case["alert_text"],
-            service_hint=case.get("service_hint"),
-        )
+        try:
+            state = await run_triage_until_interrupt(
+                graph,
+                run_id=str(uuid.uuid4()),
+                alert_text=case["alert_text"],
+                service_hint=case.get("service_hint"),
+            )
+        except Exception as exc:
+            dt_ms = (time.perf_counter() - t0) * 1000.0
+            latencies_ms.append(dt_ms)
+            print(f"[{label}] {case['id']} ERROR in {dt_ms / 1000:.1f}s: {exc}", flush=True)
+            per_case.append(
+                {
+                    "id": case["id"],
+                    "cache_hit": False,
+                    "latency_ms": round(dt_ms, 2),
+                    "tool_ok": False,
+                    "recall_ok": False,
+                    "faithful_ok": False,
+                    "error": str(exc),
+                }
+            )
+            continue
         dt_ms = (time.perf_counter() - t0) * 1000.0
         latencies_ms.append(dt_ms)
 
@@ -157,6 +174,11 @@ async def evaluate_suite(
                 service_hint=case.get("service_hint"),
             )
 
+        print(
+            f"[{label}] {case['id']} done in {dt_ms / 1000:.1f}s "
+            f"(tool={tool_ok} recall={recall_ok} faithful={faithful_ok})",
+            flush=True,
+        )
         per_case.append(
             {
                 "id": case["id"],
@@ -241,6 +263,10 @@ async def run_comparison() -> dict[str, Any]:
     ]
     report = {
         "llm_mode": settings.effective_llm_mode,
+        "llm_model": settings.gemini_model if settings.effective_llm_mode == "gemini" else "mock",
+        "embedding_model": (
+            settings.gemini_embedding_model if settings.effective_llm_mode == "gemini" else "deterministic-hash"
+        ),
         "dataset_size": len(cases),
         "results": summary_results,
         "suites": [before, after_cold, after_warm],
@@ -251,13 +277,16 @@ async def run_comparison() -> dict[str, Any]:
     out_file.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     print("\n=== RTA 20-Case Evaluation Comparison ===")
-    print(f"LLM Mode: {report['llm_mode']} | Cases: {len(cases)}")
+    print(
+        f"LLM Mode: {report['llm_mode']} | Model: {report['llm_model']} | "
+        f"Embeddings: {report['embedding_model']} | Cases: {len(cases)}"
+    )
     header = f"{'Suite':<46} {'ToolAcc%':>8} {'Recall%':>8} {'Faithful%':>10} {'Cache%':>7} {'P50(ms)':>9} {'P95(ms)':>9}"
     print(header)
     print("-" * len(header))
     for r in summary_results:
         print(
-            f"{str(r['label']):<46} "
+            f"{r['label']!s:<46} "
             f"{float(r['tool_call_accuracy_pct']):>8.1f} "
             f"{float(r['retrieval_recall_pct']):>8.1f} "
             f"{float(r['citation_faithfulness_pct']):>10.1f} "

@@ -203,9 +203,46 @@ With Docker PostgreSQL (`pgvector`) and Redis running:
 ```bash
 python -m evals.evals --compare
 ```
+> **Note on running outside Docker:** If `.env` sets `RUNBOOKS_DIR=/app/data/runbooks` (the container path), override `RUNBOOKS_DIR` to the local `./data/runbooks` path when running `app.db.seed` or `evals.evals` directly on the host.
+
 Compares **Before** (vector-only `top_k=2`, no cache) vs. **After** (hybrid `pgvector` + FTS RRF `top_k=5`, cold & warm Redis cache) across all 20 incidents in [golden_dataset.json](evals/golden_dataset.json) and writes results to `evals/results/latest_eval.json`.
 
-Observed benchmark output in `mock` LLM mode:
+#### A. Live Gemini Retrieval Benchmark (`gemini-embedding-001`, 768d, 20/20 cases)
+Measured after reseeding all 18 runbooks (`72` chunks) into PostgreSQL with live `gemini-embedding-001` embeddings:
+
+| Retrieval Suite | Recall@K | Top-1 Accuracy | Embedding Cache Hit | P50 Latency | P95 Latency |
+|---|---:|---:|---:|---:|---:|
+| Vector-Only `top_k=2` (No Cache) | 100.0% | 100.0% | 0.0% | 515.05 ms | 1317.93 ms |
+| Hybrid RRF `top_k=5` (Cold Cache) | 100.0% | 90.0% | 0.0% | 606.40 ms | 895.79 ms |
+| Hybrid RRF `top_k=5` (Warm Redis Embedding Cache) | 100.0% | 90.0% | 100.0% | **50.07 ms** | **72.49 ms** |
+
+- Redis embedding caching cuts retrieval **P50 latency by 12.1×** (`606.40 ms` → `50.07 ms`) and **P95 by 12.4×** (`895.79 ms` → `72.49 ms`).
+- Hybrid RRF maintained **100.0% Recall@5**; the two Top-1 flips (`CASE-09`, `CASE-14`) occurred because the flat `+0.004` `Remediation` section boost in [retriever.py](backend/app/rag/retriever.py) let a weaker runbook's `#2` remediation chunk edge out a higher-scoring runbook's `#0` chunk.
+
+#### B. Live Gemini LLM Observations (Free Tier Quota-Limited Sample)
+A full 20-case `Before` + `After` agent comparison requires `40` multi-turn runs (`~120–200` LLM calls). On the Google AI Studio **Free Tier**, both `gemini-helium` and `gemini-4-hydrogen` enforce a **20 requests/day (`RPD`)** cap per model (`429 RESOURCE_EXHAUSTED`), so a full 20-case live LLM run requires a **Paid Tier** API key.
+
+Measured single-turn latency probes (no tool loop):
+
+| Model / Config | Latency | Reasoning Tokens |
+|---|---:|---:|
+| `gemini-helium` (default thinking) | 7.13 s | 61 |
+| `gemini-helium` (`thinking_level="low"`) | 6.11 s | 11 |
+| `gemini-helium` (`thinking_level="minimal"`) | 40.60 s | 11 |
+| `gemini-4-hydrogen` (default thinking) | 2.56 s | 19 |
+| `gemini-3.5-flash` (default thinking) | 11.35 s | 100 |
+
+Measured end-to-end multi-turn agent triage runs (`query_service_state` → `search_runbooks` → `propose_remediation`, with `gemini-embedding-001`):
+
+| Model & Suite | Sample | Tool-Call Accuracy | Retrieval Recall | Citation Faithfulness | Latency |
+|---|---|---:|---:|---:|---|
+| `gemini-4-hydrogen` (`Hybrid RRF top_k=5`, traced probe) | `CASE-01` (1/1) | 100.0% | 100.0% | 100.0% | 26.46 s (4 turns) |
+| `gemini-4-hydrogen` (`Vector-Only top_k=2`, No Cache) | `CASE-01`–`CASE-03` (3/3 before RPD cap) | 100.0% | 100.0% | 100.0% | 91.3 s / 92.1 s / 155.3 s |
+
+> In `evals.py`, `CASE-01`–`CASE-03` reflect Free Tier RPM backoff retries in addition to multi-turn reasoning time. Re-run `python -m evals.evals --compare` with a Paid Tier `GEMINI_API_KEY` to populate a complete 20/20 live LLM report in `evals/results/latest_eval.json`.
+
+#### C. Deterministic Offline Pipeline Benchmark (`mock` LLM mode, 20/20 cases)
+Full 20-case baseline saved in `evals/results/latest_eval.json`:
 
 | Suite | Tool-Call Accuracy | Retrieval Recall | Citation Faithfulness | Cache Hit Rate | P50 Latency | P95 Latency |
 |---|---:|---:|---:|---:|---:|---:|

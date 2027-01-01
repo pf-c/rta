@@ -15,6 +15,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.types import Command, interrupt
 from langsmith import traceable
+from pydantic import ValidationError
 
 from app.agent.schemas import Citation, RemediationPlan, RemediationStep
 from app.agent.tools import DB_SCHEMA_SUMMARY, RunToolContext, build_agent_tools
@@ -44,7 +45,7 @@ When given a production alert, follow this strict 3-step workflow:
 Rules:
 - Never fabricate runbook_id, chunk_id, deployment versions, or SQL facts.
 - Always cite exact chunk_id and runbook_id values returned by `search_runbooks`.
-- Include concrete CLI/SQL commands and rollback plans in each RemediationStep.
+- Include 1 to 6 concrete RemediationStep items (maximum 6), with CLI/SQL commands and rollback plans in each step.
 - After `propose_remediation` succeeds, stop calling tools so human approval can occur.
 """
 
@@ -332,7 +333,15 @@ def build_triage_graph(
             t0 = time.perf_counter()
             tool_fn = tools_by_name.get(name)
             if tool_fn is not None:
-                raw_result = await tool_fn.ainvoke(args)
+                try:
+                    raw_result = await tool_fn.ainvoke(args)
+                except ValidationError as exc:
+                    raw_result = json.dumps(
+                        {
+                            "accepted": False,
+                            "error": f"Schema validation failed for {name}: {exc.errors()}",
+                        }
+                    )
             else:
                 raw_result = json.dumps({"error": f"Unknown tool: {name}"})
             duration_ms = round((time.perf_counter() - t0) * 1000, 2)
